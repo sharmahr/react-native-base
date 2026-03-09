@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "hello-world-frontend",
+    "slug": "hello-world-frontend",
+    "version": "1.0.0",
+    "platforms": ["android", "web"],
+    "android": {
+      "package": "com.helloworld.frontend"
+    },
+    "web": {
+      "bundler": "webpack",
+      "output": "single"
+    },
+    "extra": {
+      "apiUrl": "http://localhost:8000"
+    }
+  }
+}

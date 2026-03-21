@@ -3,7 +3,11 @@
     "name": "hello-world-frontend",
     "slug": "hello-world-frontend",
     "version": "1.0.0",
-    "platforms": ["android", "web"],
+    "platforms": ["ios", "android", "web"],
+    "ios": {
+      "bundleIdentifier": "com.helloworld.frontend",
+      "supportsTablet": true
+    },
     "android": {
       "package": "com.helloworld.frontend"
     },

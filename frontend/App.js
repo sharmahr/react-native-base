@@ -11,13 +11,16 @@ import {
 } from "react-native";
 import Constants from "expo-constants";
 
-// On web, derive from browser origin; on Android, use the configured URL or
-// fall back to 10.0.2.0 (Android emulator alias for host loopback).
+// On web, derive from browser origin. On iOS Simulator, localhost works
+// directly. On Android emulator, 10.0.2.2 maps to the host's loopback.
 const getApiUrl = () => {
   if (Platform.OS === "web" && typeof window !== "undefined") {
     return window.location.origin.replace(/:\d+$/, ":8000");
   }
-  return Constants.expoConfig?.extra?.apiUrl || "http://10.0.2.2:8000";
+  const configured = Constants.expoConfig?.extra?.apiUrl;
+  if (configured) return configured;
+  if (Platform.OS === "ios") return "http://localhost:8000";
+  return "http://10.0.2.2:8000";
 };
 
 const API_URL = getApiUrl();

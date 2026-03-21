@@ -1,6 +1,6 @@
 # React Native + FastAPI Hello World App
 
-A full-stack Hello World application using **React Native** (frontend on Android via Expo Go), **FastAPI** (backend), and **SQLite** (database). The backend runs in VS Code Server and the Android app connects to it over the network.
+A full-stack Hello World application using **React Native** (frontend on iOS Simulator / Android / Web), **FastAPI** (backend), and **SQLite** (database). The dev server runs in a container or VS Code Server, and the iOS Simulator on the host machine connects to it.
 
 ## Project Structure
 
@@ -10,9 +10,9 @@ react-native-base/
 │   ├── main.py          # FastAPI application with REST endpoints
 │   └── database.py      # SQLite connection and table setup
 ├── frontend/
-│   ├── App.js           # React Native UI (Android + Web)
+│   ├── App.js           # React Native UI (iOS + Android + Web)
 │   ├── index.js         # Entry point
-│   ├── app.json         # Expo configuration (Android enabled)
+│   ├── app.json         # Expo configuration (iOS/Android/Web)
 │   ├── babel.config.js  # Babel configuration
 │   └── package.json     # Node.js dependencies
 ├── requirements.txt     # Python dependencies
@@ -24,15 +24,29 @@ react-native-base/
 
 - **Python 3.10+**
 - **Node.js 18+** and **npm**
-- **Expo Go** app installed on your Android phone (free from Google Play Store)
+- **macOS** with **Xcode** installed (for iOS Simulator)
+- Optionally: **Expo Go** on an Android phone (for Android testing)
 
-## Do I Need a VS Code Extension?
+### Installing Xcode (required for iOS Simulator)
 
-**No.** You do **not** need any VS Code extension to run the app on Android. The setup uses **Expo Go**, which is a standalone app on your Android phone. Here's how it works:
+1. Install Xcode from the Mac App Store:
+   ```bash
+   # Opens the App Store page for Xcode
+   open "https://apps.apple.com/us/app/xcode/id497799835"
+   ```
+   Or download it directly from [developer.apple.com/xcode](https://developer.apple.com/xcode/).
 
-1. The Expo dev server runs in VS Code Server's terminal and creates a **tunnel** (via ngrok) so your phone can reach it over the internet.
-2. You scan the QR code shown in the terminal with the Expo Go app.
-3. The app loads on your phone — no emulator, USB cable, or VS Code extension required.
+2. After installation, set the active developer directory and accept the license:
+   ```bash
+   sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+   sudo xcodebuild -license accept
+   ```
+
+3. Verify the iOS Simulator is available:
+   ```bash
+   xcrun simctl list devices available
+   ```
+   You should see a list of iPhone/iPad simulators.
 
 ## Quick Start
 
@@ -43,6 +57,8 @@ cd react-native-base
 bash install.sh
 ```
 
+The script checks for Xcode, installs Python backend dependencies, and runs `npm install` for the frontend.
+
 ### 2. Start the backend server
 
 ```bash
@@ -50,36 +66,44 @@ cd react-native-base/backend
 uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-Verify it works:
-
+Verify:
 ```bash
 curl http://localhost:8000/api/hello
 ```
 
-### 3. Start the frontend (Android)
+### 3. Start the frontend on iOS Simulator
 
 Open a **second terminal** and run:
 
 ```bash
 cd react-native-base/frontend
-npm start
+npm run ios
 ```
 
-This starts Expo in **tunnel mode** (via ngrok), which generates a public URL so your Android phone can connect even if the server is remote. A QR code will appear in the terminal.
+This launches the iOS Simulator on your Mac and loads the app. The iOS Simulator uses `localhost` to reach the backend, so it works out of the box with no network configuration.
 
-### 4. Open on your Android phone
+## Architecture: Dev Server in Container, Simulator on Host
 
-1. Open the **Expo Go** app on your Android phone.
-2. Tap **"Scan QR code"** and scan the QR code from the terminal.
-3. The app loads on your phone and connects to the FastAPI backend.
+```
+┌──────────────────────────────────┐     ┌──────────────────────┐
+│  Container / VS Code Server      │     │  Host macOS           │
+│                                  │     │                       │
+│  ┌──────────┐  ┌──────────────┐  │     │  ┌─────────────────┐ │
+│  │ FastAPI   │  │ Expo Dev     │  │◄────┤  │ iOS Simulator   │ │
+│  │ :8000     │  │ Server :8081 │  │     │  │ (runs natively) │ │
+│  └──────────┘  └──────────────┘  │     │  └─────────────────┘ │
+└──────────────────────────────────┘     └──────────────────────┘
+```
 
-## Running on Android from VS Code Server (Browser)
+The Expo dev server runs in your terminal (container or local). The iOS Simulator runs natively on macOS and connects to the dev server. Since the simulator shares the host's network stack, `localhost` reaches both servers directly.
 
-When your VS Code runs as a remote server accessed via browser (e.g., code-server, Codespaces):
+## Running from VS Code Server (Remote)
+
+When VS Code runs as a remote server accessed via browser:
 
 ### Step-by-step
 
-1. **Open a terminal** inside VS Code Server (`Ctrl+\`` or Terminal → New Terminal).
+1. **Open a terminal** inside VS Code Server.
 
 2. **Install dependencies**:
    ```bash
@@ -92,55 +116,37 @@ When your VS Code runs as a remote server accessed via browser (e.g., code-serve
    cd react-native-base/backend
    uvicorn main:app --host 0.0.0.0 --port 8000 --reload
    ```
-   Forward port `8000` if VS Code Server prompts you (or do it manually in the Ports tab).
 
 4. **Start the frontend** in Terminal 2:
    ```bash
    cd react-native-base/frontend
-   npm start
+   npm run ios
    ```
-   Expo will create a tunnel and display a QR code. Since you're on a remote server, tunnel mode ensures your phone can reach the dev server.
+   If the VS Code Server is on the **same macOS machine**, the iOS Simulator will launch automatically.
 
-5. **Update the backend URL** for your phone:
-   - By default, the app tries `http://10.0.2.2:8000` on Android (emulator loopback).
-   - For a **real phone connecting to a remote VS Code Server**, you need to set the backend URL to the forwarded/public URL of port `8000`.
-   - Edit `app.json` → `expo.extra.apiUrl` to point to your server's public address:
-     ```json
-     "extra": {
-       "apiUrl": "https://your-codespace-8000.app.github.dev"
-     }
-     ```
-   - Or if on the same Wi-Fi network as a local server, use `http://<your-machine-ip>:8000`.
+   If the VS Code Server is **remote** (different machine), you have two options:
+   - **Option A (recommended):** Run `npm start` on the remote server (tunnel mode), then on your local Mac run `npx expo start` and press `i` to open the simulator — it connects to the remote tunnel.
+   - **Option B:** Run `npm run web` and use the web version in your browser.
 
-6. **Scan the QR code** with Expo Go on your Android phone. The app loads natively.
+5. **Port forwarding** (remote only): Forward port `8000` via the VS Code Ports panel so the simulator/browser can reach the backend.
 
-### Port Forwarding (for the backend)
+### Network: How the Simulator Finds the Backend
 
-The **frontend** uses Expo's built-in tunnel — no manual port forwarding needed.
+| Scenario | `apiUrl` in app.json | Notes |
+|----------|---------------------|-------|
+| iOS Simulator (local) | `http://localhost:8000` (default) | Simulator shares host network |
+| Android Emulator (local) | `http://10.0.2.2:8000` (auto) | Special emulator loopback |
+| Real phone, same Wi-Fi | `http://<machine-ip>:8000` | Set in `app.json` → `extra.apiUrl` |
+| Real phone, remote server | Forwarded public URL | Set in `app.json` → `extra.apiUrl` |
 
-For the **backend** (port 8000):
-- Open the **Ports** panel in VS Code (View → Ports).
-- Forward port `8000` and set visibility to **Public** if your phone is outside the local network.
-- Copy the forwarded URL and set it in `app.json` → `expo.extra.apiUrl`.
+## All Available Scripts
 
-### Network Troubleshooting
-
-| Scenario | `apiUrl` value |
-|----------|---------------|
-| Android emulator on same machine | `http://10.0.2.2:8000` (default) |
-| Phone on same Wi-Fi as server | `http://<server-lan-ip>:8000` |
-| Phone connecting to remote VS Code Server | Forwarded public URL for port 8000 |
-
-## Running on Web (Fallback)
-
-The app still supports web if needed:
-
-```bash
-cd react-native-base/frontend
-npm run web
-```
-
-Opens at `http://localhost:19006`. On web, the API URL is auto-detected from the browser origin.
+| Command | What it does |
+|---------|-------------|
+| `npm run ios` | Starts Expo and opens iOS Simulator |
+| `npm run android` | Starts Expo with tunnel for Android/Expo Go |
+| `npm start` | Starts Expo in tunnel mode (scan QR with phone) |
+| `npm run web` | Starts web version at localhost:19006 |
 
 ## API Endpoints
 
